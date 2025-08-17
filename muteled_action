@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# Check mute status
+IFS=' ' read -r cuid cuname other < <(/usr/bin/loginctl list-users | grep active)
+pamixer_mute_status=$(sudo -u $cuname env XDG_RUNTIME_DIR=/run/user/$cuid pamixer --get-mute)
+pamixer_vol_status=$(sudo -u $cuname env XDG_RUNTIME_DIR=/run/user/$cuid pamixer --get-volume)
+
+card=$(grep "Speaker Playback Volume" /proc/asound/card*/codec*)
+
+if [[ $card = *card0* ]];
+then card=hwC0D0
+elif [[ $card = *card1* ]];
+then card=hwC1D0
+elif [[ $card = *card2* ]];
+then card=hwC2D0
+fi
+
+switch() {
+	if [ "$pamixer_mute_status" = "true" ] || [$pamixer_vol_status = 0]; then
+		hda-verb /dev/snd/$card 0x20 0x500 0x7
+		hda-verb /dev/snd/$card 0x20 0x400 0x1
+	else
+		hda-verb /dev/snd/$card 0x20 0x500 0x7
+		hda-verb /dev/snd/$card 0x20 0x400 0x0
+	fi
+}
+
+switch

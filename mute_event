@@ -1,0 +1,2 @@
+event=button/(mute|volume).*
+action=/etc/acpi/actions/muteled_action
